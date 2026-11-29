@@ -1,6 +1,27 @@
 // Release notes are listed newest first. Reconstructed entries use editorial version numbers, not verified release tags.
 export const releaseHistory = [
   {
+    "version": "2.8.0",
+    "en": {
+      "title": "Quiz sets",
+      "changes": [
+        "Sets now have a type: Words or Quiz. Quiz sets use “Question” and “Answer” instead of word, meaning, and pronunciation, and hide IPA and speech buttons.",
+        "Quiz sets offer Multiple choice and Typed answer, both asking question → answer. Flashcards can show the question or the answer first.",
+        "Added a time limit choice before a quiz: Default, 30s, 60s, or None.",
+        "Existing word sets, exports, and imports keep working unchanged. Exported quiz sets include their type."
+      ]
+    },
+    "ja": {
+      "title": "クイズセットに対応",
+      "changes": [
+        "セットに「単語」「クイズ」の種類を追加しました。クイズセットでは「単語・意味」の代わりに「問題・答え」と表示し、発音記号や読み上げは表示しません。",
+        "クイズセットでは「4択」と「記述」を選べます。どちらも問題→答えの向きで出題します。単語カードは問題または答えのどちらからでも表示できます。",
+        "クイズの開始前に制限時間（標準・30秒・60秒・なし）を選べるようにしました。",
+        "既存の単語セットとエクスポート／インポートはそのまま使えます。クイズセットをエクスポートすると種類も保存されます。"
+      ]
+    }
+  },
+  {
     "version": "2.7.1",
     "en": {
       "title": "No limits in the word editor",

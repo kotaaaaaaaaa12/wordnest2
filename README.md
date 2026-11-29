@@ -57,6 +57,17 @@ Keep the same binding/database for later deployments to preserve word sets. If a
 - Statistics includes eight measures, a seven-day chart, and a monthly calendar. Daily averages divide by study days. Accuracy rankings require at least 30 attempts.
 - Language: Auto / English / Japanese. Appearance: Auto / Light / Dark, with five palettes per mode: Linen (Default), Ocean, Lavender, Apricot, and Sage in Light; Forest (Default), Midnight, Graphite, Ember, and Plum in Dark. Preferences are saved in each browser.
 
+## Quiz sets
+
+Each set has a **type**: Words (default) or Quiz. Choose it in **Edit** above the entries. Quiz sets store the question in the first field and the answer in the second, shown as **Question** and **Answer**; IPA and speech buttons are hidden.
+
+- **Multiple choice** shows the question with four answers (three wrong ones are picked from the other answers in the set, so a set needs at least four different answers).
+- **Typed answer** shows the question and checks the typed answer with the same simple exact match as before (width, case, and surrounding spaces are ignored).
+- Flashcards can show the question or the answer first.
+- Before a quiz you can choose a time limit: Default (15 s multiple choice, 20 s typing), 30 s, 60 s, or None. Retrying mistakes keeps the same limit.
+
+Existing word sets are unchanged. In exported JSON a quiz set adds `"kind": "quiz"`; files without `kind` are word sets. The D1 `sets` table gets a `kind` column automatically on the first request (default `words`), so no manual migration is needed.
+
 ## Accounts and data
 
 Accounts are optional. Use **Account** beside Settings to register or log in. Login IDs are private, case-insensitive, and contain 3–32 ASCII letters, digits, or underscores. Passwords require 15–128 characters. Public display names are separate and need not be unique. Account login never grants administrator access.

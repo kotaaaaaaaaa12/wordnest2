@@ -81,13 +81,21 @@ export function validateSet(input) {
   if (!input || typeof input !== 'object' || typeof input.title !== 'string' || !input.title.trim()) throw new Error('invalidTitle');
   if (!Array.isArray(input.words)) throw new Error('invalidWords');
   if(input.published!==undefined && typeof input.published!=='boolean')throw new Error('invalidVisibility');
+  if(input.kind!==undefined && !['words','quiz'].includes(input.kind))throw new Error('invalidKind');
   const words = input.words.map(w => {
     if (!w || typeof w.english !== 'string' || typeof w.meaning !== 'string' || !w.english.trim() || !w.meaning.trim() || (w.explanation !== undefined && typeof w.explanation !== 'string')) throw new Error('invalidWords');
     if(w.ipa!==undefined && (typeof w.ipa!=='string' || w.ipa.length>200 || /[\u0000-\u001f\u007f]/.test(w.ipa)))throw new Error('invalidIpa');
     const pronunciation=normalizeIpaData(w.ipa || '',w.ipaItalic);
     return { english: w.english.trim(), meaning: w.meaning.trim(), explanation: (w.explanation || '').trim(),...(pronunciation.ipa?pronunciation:{}) };
   });
-  return { title: input.title.trim(), words,...(input.published===false?{published:false}:{}) };
+  return { title: input.title.trim(), words,...(input.published===false?{published:false}:{}),...(input.kind==='quiz'?{kind:'quiz'}:{}) };
+}
+export const isQuizSet = set => set?.kind === 'quiz';
+// Quiz sets keep the question in `english` and the answer in `meaning`. Typed answers still ask
+// question -> answer, so the existing meaning -> word typing logic runs on a swapped view.
+export function typedView(set) {
+  if (!isQuizSet(set)) return set;
+  return { ...set, words: set.words.map(({ ipa, ipaItalic, ...word }) => ({ ...word, english: word.meaning, meaning: word.english })) };
 }
 export function questionPool(set, mode) {
   if (mode === 'en-ja') return set.words.map(w => ({ ...w, prompt: w.english, answer: w.meaning }));
@@ -106,7 +114,7 @@ export function uniqueMeanings(set) {
 }
 export function createQuiz(set, mode, count) {
   if (!['en-ja', 'ja-en'].includes(mode)) throw new Error('invalidMode');
-  const pool = questionPool(set, mode);
+  const pool = questionPool(mode === 'ja-en' ? typedView(set) : set, mode);
   if (!Number.isInteger(count) || count < 1 || count > pool.length) throw new Error('invalidCount');
   const meanings = uniqueMeanings(set);
   if (mode === 'en-ja' && meanings.length < 4) throw new Error('needFour');
@@ -120,7 +128,7 @@ export function createFlashcards(set, mode, order = 'original') {
   return words.map(word => ({ ...word, front: mode === 'en-ja' ? word.english : word.meaning, back: mode === 'en-ja' ? word.meaning : word.english }));
 }
 export const isCorrect = (question, answer, mode) => mode === 'en-ja' ? normalize(answer) === normalize(question.answer) : question.accepted.some(w => normalize(w) === normalize(answer));
-export const portable = set => ({ format: 'wordnest-set', version: 1, title: set.title, words: set.words,...(set.published===false?{published:false}:{}) });
+export const portable = set => ({ format: 'wordnest-set', version: 1, title: set.title, words: set.words,...(set.published===false?{published:false}:{}),...(set.kind==='quiz'?{kind:'quiz'}:{}) });
 export function parseImport(value) {
   const items = Array.isArray(value) ? value : Array.isArray(value?.sets) ? value.sets : [value];
   if (!items.length || items.length > 100) throw new Error('invalidImport');

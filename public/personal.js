@@ -1,4 +1,4 @@
-import { normalize, normalizeIpaData, questionPool, shuffle, balanceAnswerPositions } from './core.js?v=2.7.1-496350019b167608';
+import { normalize, normalizeIpaData, questionPool, shuffle, balanceAnswerPositions, typedView, isQuizSet } from './core.js?v=2.7.1-496350019b167608';
 const PREFIX='wordnest-personal-v1:';
 // Keep storage keys bounded even when a question has many accepted answers.
 function keyToken(value) {
@@ -10,15 +10,16 @@ export const wordIdentity=(setId,word)=>JSON.stringify([setId,normalize(word.eng
 export function questionIdentity(setId,question,mode) {
   return JSON.stringify(mode==='en-ja'?[setId,mode,normalize(question.english),normalize(question.meaning)]:[setId,mode,normalize(question.meaning),question.accepted.map(normalize).sort()]);
 }
-export function catalogWord(set,word) {return {...word,setId:set.id,setTitle:set.title,wordKey:wordIdentity(set.id,word)};}
+export function catalogWord(set,word) {return {...word,...(isQuizSet(set)?{quizKind:true}:{}),setId:set.id,setTitle:set.title,wordKey:wordIdentity(set.id,word)};}
 export function findCatalogWord(sets,key) {
   try{const [id,english]=JSON.parse(key),set=sets.find(set=>set.id===id),word=set?.words.find(word=>normalize(word.english)===english);return word?catalogWord(set,word):null;}catch{return null;}
 }
 export function sourceQuestions(sets,mode) {
   return sets.flatMap(set=>{
-    const groups=new Map();
-    for(const word of set.words){const key=normalize(mode==='en-ja'?word.english:word.meaning);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(catalogWord(set,word));}
-    return questionPool(set,mode).map(question=>({...question,wordRefs:groups.get(normalize(mode==='en-ja'?question.english:question.meaning)),sources:[{key:questionIdentity(set.id,question,mode),setId:set.id,setTitle:set.title}]}));
+    // Quiz sets are typed question -> answer, so their typed pool runs on a swapped view.
+    const view=mode==='ja-en'?typedView(set):set,quizKind=isQuizSet(set),groups=new Map();
+    view.words.forEach((word,index)=>{const key=normalize(mode==='en-ja'?word.english:word.meaning);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(catalogWord(set,set.words[index]));});
+    return questionPool(view,mode).map(question=>({...question,...(quizKind?{quizKind:true}:{}),wordRefs:groups.get(normalize(mode==='en-ja'?question.english:question.meaning)),sources:[{key:questionIdentity(set.id,question,mode),setId:set.id,setTitle:set.title}]}));
   });
 }
 export function mergeQuestions(questions,mode) {

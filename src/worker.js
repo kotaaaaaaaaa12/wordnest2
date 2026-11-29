@@ -15,7 +15,7 @@ async function initialize(db) {
       ...administratorSchema.map(sql=>db.prepare(sql)),
       ...rankingSchema.map(sql=>db.prepare(sql)),
       ...accountSchema.map(sql=>db.prepare(sql)),
-      db.prepare('CREATE TABLE IF NOT EXISTS sets (id TEXT PRIMARY KEY, title TEXT NOT NULL, words TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 1 CHECK(published IN (0,1)))'),
+      db.prepare('CREATE TABLE IF NOT EXISTS sets (id TEXT PRIMARY KEY, title TEXT NOT NULL, words TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 1 CHECK(published IN (0,1)), kind TEXT NOT NULL DEFAULT \'words\' CHECK(kind IN (\'words\',\'quiz\')))'),
       db.prepare('CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY)'),
       db.prepare('CREATE TABLE IF NOT EXISTS set_order (id INTEGER PRIMARY KEY CHECK(id=1), ids TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 0)'),
       db.prepare('CREATE TABLE IF NOT EXISTS login_limits (key TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires INTEGER NOT NULL)')
@@ -41,6 +41,13 @@ async function initialize(db) {
       catch(error){
         const current=await db.prepare('PRAGMA table_info(sets)').all();
         if(!current.results.some(column=>column.name==='published'))throw error;
+      }
+    }
+    if(!columns.results.some(column=>column.name==='kind')){
+      try{await db.prepare("ALTER TABLE sets ADD COLUMN kind TEXT NOT NULL DEFAULT 'words' CHECK(kind IN ('words','quiz'))").run();}
+      catch(error){
+        const current=await db.prepare('PRAGMA table_info(sets)').all();
+        if(!current.results.some(column=>column.name==='kind'))throw error;
       }
     }
     const migrated = await db.prepare("SELECT key FROM metadata WHERE key='remove-default-example-v2'").first();
@@ -115,7 +122,7 @@ async function api(request, env, context) {
     const [rows, ordering] = await env.DB.batch([env.DB.prepare(admin?'SELECT * FROM sets ORDER BY updated_at DESC,id':'SELECT * FROM sets WHERE published=1 ORDER BY updated_at DESC,id'), env.DB.prepare('SELECT ids,revision FROM set_order WHERE id=1')]);
     const order=ordering.results[0], positions=new Map(JSON.parse(order.ids).map((id,index)=>[id,index]));
     rows.results.sort((a,b)=>(positions.get(a.id)??Number.MAX_SAFE_INTEGER)-(positions.get(b.id)??Number.MAX_SAFE_INTEGER));
-    return reply({ sets: rows.results.map(s => ({ id: s.id, title: s.title, words: JSON.parse(s.words), published: s.published===1, revision: s.revision, updatedAt: s.updated_at })), orderRevision: order.revision });
+    return reply({ sets: rows.results.map(s => ({ id: s.id, title: s.title, words: JSON.parse(s.words), published: s.published===1, ...(s.kind==='quiz'?{kind:'quiz'}:{}), revision: s.revision, updatedAt: s.updated_at })), orderRevision: order.revision });
   }
   if(path==='/api/rankings' || path.startsWith('/api/ranking/'))return rankingApi(request,env.DB,body,(await accountSession(request,env.DB))?.id);
   const access=await authenticated(request,env);
@@ -156,7 +163,7 @@ async function api(request, env, context) {
     const now = new Date().toISOString();
     const created = sets.map(s => ({ ...s, published:s.published!==false, id: crypto.randomUUID(), revision: 1, updatedAt: now }));
     const results=await env.DB.batch([
-      ...created.map(s => env.DB.prepare('INSERT INTO sets (id,title,words,updated_at,published) VALUES (?,?,?,?,?)').bind(s.id, s.title, JSON.stringify(s.words), now, s.published?1:0)),
+      ...created.map(s => env.DB.prepare('INSERT INTO sets (id,title,words,updated_at,published,kind) VALUES (?,?,?,?,?,?)').bind(s.id, s.title, JSON.stringify(s.words), now, s.published?1:0, s.kind==='quiz'?'quiz':'words')),
       env.DB.prepare('UPDATE set_order SET ids=(SELECT json_group_array(value) FROM (SELECT value FROM json_each(?) UNION ALL SELECT value FROM json_each(set_order.ids))),revision=revision+1 WHERE id=1 RETURNING ids,revision').bind(JSON.stringify(created.map(s=>s.id)))
     ]);
     return reply({ sets: created, orderRevision:results.at(-1).results[0].revision, orderedIds:JSON.parse(results.at(-1).results[0].ids) }, 201);
@@ -165,9 +172,9 @@ async function api(request, env, context) {
   if (match && method === 'PUT') {
     const data = await body(request), set = validateSet(data);
     if (!Number.isInteger(data.revision) || data.revision < 1) throw new Error('invalidImport');
-    const result = await env.DB.prepare('UPDATE sets SET title=?,words=?,published=COALESCE(?,published),revision=revision+1,updated_at=? WHERE id=? AND revision=? RETURNING *').bind(set.title, JSON.stringify(set.words), data.published===undefined?null:data.published?1:0, new Date().toISOString(), match[1], data.revision).first();
+    const result = await env.DB.prepare('UPDATE sets SET title=?,words=?,published=COALESCE(?,published),kind=?,revision=revision+1,updated_at=? WHERE id=? AND revision=? RETURNING *').bind(set.title, JSON.stringify(set.words), data.published===undefined?null:data.published?1:0, set.kind==='quiz'?'quiz':'words', new Date().toISOString(), match[1], data.revision).first();
     if (!result) return reply({ error: 'conflict' }, 409);
-    return reply({ set: { id: result.id, title: result.title, words: JSON.parse(result.words), published: result.published===1, revision: result.revision, updatedAt: result.updated_at } });
+    return reply({ set: { id: result.id, title: result.title, words: JSON.parse(result.words), published: result.published===1, ...(result.kind==='quiz'?{kind:'quiz'}:{}), revision: result.revision, updatedAt: result.updated_at } });
   }
   if (match && method === 'DELETE') {
     const revision = Number(url.searchParams.get('revision'));
