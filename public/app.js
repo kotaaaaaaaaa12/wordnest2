@@ -1,4 +1,4 @@
-const APP_VERSION = '2.10.3';
+const APP_VERSION = '2.10.4';
 import { releaseHistory } from './changelog.js?v=2.7.1-496350019b167608';
 import { AccountClient } from './accounts.js?v=2.7.1-496350019b167608';
 import { RankingClient, rankingMetrics } from './rankings.js?v=2.7.1-496350019b167608';
@@ -163,7 +163,10 @@ const navToggleExpanded=()=>wideNav()?!navCollapsed():navIsOpen();
 const navToggleLabel=()=>t(wideNav()?(navCollapsed()?'navExpand':'navCollapse'):(navIsOpen()?'navClose':'navOpen'));
 function syncNav(){
   const root=$('.app-shell');if(!root)return;
-  root.classList.toggle('nav-collapsed',navCollapsed());root.classList.toggle('nav-open',navIsOpen());
+  const wasOpen=root.classList.contains('nav-open'),open=navIsOpen();
+  root.classList.toggle('nav-collapsed',navCollapsed());root.classList.toggle('nav-open',open);
+  if(open)root.classList.remove('nav-closing');
+  else if(wasOpen && !wideNav()){root.classList.add('nav-closing');setTimeout(()=>root.classList.remove('nav-closing'),240);}
   const toggle=$('.nav-toggle',root);
   if(toggle){const label=navToggleLabel();toggle.setAttribute('aria-expanded',String(navToggleExpanded()));toggle.setAttribute('aria-label',label);toggle.title=label;}
 }
