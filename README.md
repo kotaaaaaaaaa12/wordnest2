@@ -57,6 +57,12 @@ Keep the same binding/database for later deployments to preserve word sets. If a
 - Statistics includes eight measures, a seven-day chart, and a monthly calendar. Daily averages divide by study days. Accuracy rankings require at least 30 attempts.
 - Language: Auto / English / Japanese. Appearance: Auto / Light / Dark, with five palettes per mode: Linen (Default), Ocean, Lavender, Apricot, and Sage in Light; Forest (Default), Midnight, Graphite, Ember, and Plum in Dark. Preferences are saved in each browser.
 
+## Menu
+
+- **Wide screens (over 1150 px):** the side menu collapses to an icon bar with the round button on its edge. The choice is saved in the browser.
+- **Tablets (761–1150 px):** the menu starts as an icon bar. The button opens it over the page; tap outside, press Escape, or pick a page to close it.
+- **Phones (760 px and below):** the menu sits behind the button in the top bar and opens as a list. It stays hidden during practice.
+
 ## Quiz sets
 
 Each set has a **type**: Words (default) or Quiz. Choose it in **Edit** above the entries. Quiz sets store the question in the first field and the answer in the second, shown as **Question** and **Answer**; IPA and speech buttons are hidden.

@@ -1,4 +1,4 @@
-const APP_VERSION = '2.9.0';
+const APP_VERSION = '2.10.0';
 import { releaseHistory } from './changelog.js?v=2.7.1-496350019b167608';
 import { AccountClient } from './accounts.js?v=2.7.1-496350019b167608';
 import { RankingClient, rankingMetrics } from './rankings.js?v=2.7.1-496350019b167608';
@@ -154,8 +154,25 @@ async function load() {
 }
 function routeFromHash() { return location.hash==='#/stats'?'stats':location.hash==='#/rankings'?'rankings':location.hash==='#/admin'?'admin':location.hash==='#/guide'?'guide':location.hash==='#/history'?'history':location.hash.startsWith('#/edit')?'edit':'home'; }
 const routeHref=route=>route==='home'?'#/':`#/${route}`;
+const NAV_KEY='wordnest-nav-collapsed';
+// Wide screens collapse the sidebar to an icon rail. Narrower screens open it as an overlay or a dropdown.
+const wideNav=()=>typeof matchMedia==='function' && matchMedia('(min-width:1151px)').matches;
+function navCollapsed(){if(state.navCollapsed===undefined)state.navCollapsed=storage.get(NAV_KEY,'0')==='1';return state.navCollapsed;}
+const navIsOpen=()=>!!state.navOpen && !learningScreen();
+const navToggleExpanded=()=>wideNav()?!navCollapsed():navIsOpen();
+const navToggleLabel=()=>t(wideNav()?(navCollapsed()?'navExpand':'navCollapse'):(navIsOpen()?'navClose':'navOpen'));
+function syncNav(){
+  const root=$('.app-shell');if(!root)return;
+  root.classList.toggle('nav-collapsed',navCollapsed());root.classList.toggle('nav-open',navIsOpen());
+  const toggle=$('.nav-toggle',root);
+  if(toggle){const label=navToggleLabel();toggle.setAttribute('aria-expanded',String(navToggleExpanded()));toggle.setAttribute('aria-label',label);toggle.title=label;}
+}
+function closeNav(){if(!state.navOpen)return;state.navOpen=false;syncNav();}
 function shell(content) {
-  return `<div class="app-shell ${learningScreen()?'is-practicing':''}"><aside class="sidebar"><a href="#/" data-nav="home" class="brand"><span class="brand-mark">${icon('book')}</span>Wordnest2<span style="color:var(--accent)">.</span></a><nav class="nav ${state.authenticated?'nav-admin':''}" style="--nav-count:${state.authenticated?7:5}" aria-label="${t('home')}"><a href="#/" data-nav="home" class="${state.route==='home'?'active':''}">${icon('book')}${t('home')}</a><a href="#/stats" data-nav="stats" class="${state.route==='stats'?'active':''}">${icon('stats')}${t('stats')}</a><a href="#/rankings" data-nav="rankings" class="${state.route==='rankings'?'active':''}">${icon('trophy')}${t('rankings')}</a><a href="#/guide" data-nav="guide" class="${state.route==='guide'?'active':''}">${icon('guide')}${t('guide')}</a><a href="#/history" data-nav="history" class="${state.route==='history'?'active':''}">${icon('history')}${t('history')}</a>${state.authenticated?`<a href="#/edit" data-nav="edit" class="${state.route==='edit'?'active':''}">${icon('edit')}${t('edit')}</a><a href="#/admin" data-nav="admin" class="${state.route==='admin'?'active':''}">${icon('settings')}${t('admin')}</a>`:''}</nav><div class="sidebar-bottom"><button class="settings-trigger account-trigger" data-action="account" aria-label="${t('account')}">${icon('user')}${t('account')}</button><button class="settings-trigger" data-action="settings">${icon('settings')}${t('settings')}</button></div></aside><main class="main">${content}</main></div>`;
+  const items=[['home','book'],['stats','stats'],['rankings','trophy'],['guide','guide'],['history','history'],...(state.authenticated?[['edit','edit'],['admin','settings']]:[])];
+  const link=([route,iconName])=>`<a href="${routeHref(route)}" data-nav="${route}" class="${state.route===route?'active':''}" title="${e(t(route))}" aria-label="${e(t(route))}">${icon(iconName)}<span class="nav-label">${t(route)}</span></a>`;
+  const toggleLabel=e(navToggleLabel());
+  return `<div class="app-shell ${learningScreen()?'is-practicing':''} ${navCollapsed()?'nav-collapsed':''} ${navIsOpen()?'nav-open':''}"><aside class="sidebar"><div class="sidebar-head"><a href="#/" data-nav="home" class="brand"><span class="brand-mark">${icon('book')}</span>Wordnest2<span style="color:var(--accent)">.</span></a><button type="button" class="nav-toggle" data-action="nav-toggle" aria-controls="site-nav" aria-expanded="${navToggleExpanded()}" aria-label="${toggleLabel}" title="${toggleLabel}"><span class="i-collapse">${icon('chevronsLeft')}</span><span class="i-menu">${icon('menu')}</span></button></div><nav id="site-nav" class="nav ${state.authenticated?'nav-admin':''}" style="--nav-count:${state.authenticated?7:5}" aria-label="${t('home')}">${items.map(link).join('')}</nav><div class="sidebar-bottom"><button class="settings-trigger account-trigger" data-action="account" aria-label="${t('account')}" title="${t('account')}">${icon('user')}<span class="nav-label">${t('account')}</span></button><button class="settings-trigger" data-action="settings" aria-label="${t('settings')}" title="${t('settings')}">${icon('settings')}<span class="nav-label">${t('settings')}</span></button></div></aside><div class="nav-backdrop" data-action="nav-close"></div><main class="main">${content}</main></div>`;
 }
 function isTextEntry(element) {
   return element?.matches('[contenteditable="true"]') || element?.tagName==='TEXTAREA' || (element?.tagName==='INPUT' && ['text','search','email','password','tel','url','number'].includes(element.type));
@@ -1417,6 +1434,8 @@ const actions={
   'calendar-day'(button){const scope=button.dataset.calendarScope,source=calendarSource(scope);if(!source)return;const view=state.calendars[scope],date=button.dataset.date;if(!studyCalendar(view.month,source.days,Date.now(),source.today).cells.some(day=>day?.date===date && !day.future))return;view.date=date;render();},
   'library-tab'(button){state.libraryTab=button.dataset.tab;state.listLimit=100;state.collection=null;render();},
   'weak-scope'(button){state.weakScope=button.dataset.scope;state.listLimit=100;render();},
+  'nav-toggle'(){if(wideNav()){state.navCollapsed=!navCollapsed();storage.set(NAV_KEY,state.navCollapsed?'1':'0');}else state.navOpen=!state.navOpen;syncNav();},
+  'nav-close'(){closeNav();},
   'time-limit'(button){const value=button.dataset.limit;state.timeLimit=value==='default'?null:Number(value);render();},
   'set-kind'(button){if(state.saving || !state.draft)return;if(button.dataset.kind==='quiz')state.draft.kind='quiz';else delete state.draft.kind;markDirty();render();},
   'weak-mode'(button){state.weakMode=button.dataset.mode;state.weakSetId=null;state.listLimit=100;render();},
@@ -1584,7 +1603,7 @@ document.addEventListener('mousedown',event=>{if(event.button===0 && event.targe
 document.addEventListener('click',async event=>{
   const ipaLabel=event.target.closest('.ipa-label');if(ipaLabel){const input=ipaLabel.closest('.ipa-editor').querySelector('[data-field="ipa"]'),selection=ipaSelections.get(input)||[input.textContent.length,input.textContent.length];input.focus({preventScroll:true});selectIpa(input,...selection);return;}
   const pressed=event.target.closest('button,a');if(pressed && document.activeElement===pressed)pressed.blur();
-  const nav=event.target.closest('[data-nav]');if(nav){event.preventDefault();await navigate(nav.dataset.nav);return;}
+  const nav=event.target.closest('[data-nav]');if(nav){event.preventDefault();closeNav();await navigate(nav.dataset.nav);return;}
   const button=event.target.closest('[data-action]');
   if(!button && event.target.closest('.flashcard') && state.route==='home' && state.screen==='cards' && !modal.open){if(Date.now()>=suppressFlipUntil)flipCard();return;}
   if(button && !button.disabled){if(['new','import','export','export-draft','export-selected','manage-sets','toggle-publication','save','delete','add-word','bulk-add','remove-word','insert-ipa','ipa-group','ipa-shift'].includes(button.dataset.action) && (state.route!=='edit' || !state.authenticated))return;if(button.dataset.action==='flip-card' && Date.now()<suppressFlipUntil)return;try{await actions[button.dataset.action]?.(button);}catch(err){toast(message(err));}}
@@ -1615,6 +1634,8 @@ setTimeout(learningHeartbeat,1000);
 window.addEventListener('storage',event=>{if((event.key?.startsWith('wordnest-learning-v1:') || event.key==='wordnest-reset-learning' || event.key===null) && state.route==='stats')render();});
 window.addEventListener('storage',event=>{if(event.key==='wordnest-progress' && state.route==='home' && state.screen==='home')render();});
 window.addEventListener('hashchange',()=>navigate(routeFromHash(),true));
+document.addEventListener('keydown',event=>{if(event.key==='Escape' && state.navOpen && !modal.open){state.navOpen=false;syncNav();$('.nav-toggle')?.focus({preventScroll:true});}});
+(typeof matchMedia==='function'?matchMedia('(min-width:1151px)'):null)?.addEventListener?.('change',()=>{state.navOpen=false;syncNav();});
 window.addEventListener('beforeunload',event=>{learning.setActive(false);if(state.dirty||state.saving){event.preventDefault();event.returnValue='';}});
 load();
 
