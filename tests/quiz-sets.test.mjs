@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateSet, portable, isCorrect, createQuiz, isQuizSet } from '../public/core.js';
+import { validateSet, portable, parseImport, parseQuizLines, isCorrect, createQuiz, isQuizSet } from '../public/core.js';
 import { sourceQuestions, quizFromPool, canMultipleChoice } from '../public/personal.js';
 
 const quiz = validateSet({ title: '生理学', kind: 'quiz', words: [
@@ -22,10 +22,32 @@ test('set type is validated, optional, and only stored for quiz sets', () => {
   assert.throws(() => validateSet({ title: 'x', kind: 'bogus', words: [] }), /invalidKind/);
 });
 
-test('export keeps the quiz type and leaves word sets unchanged', () => {
-  assert.equal(portable(set).kind, 'quiz');
+test('quiz files use readable keys and round-trip through import', () => {
+  const file = portable(set);
+  assert.deepEqual(Object.keys(file), ['format', 'version', 'kind', 'title', 'questions']);
+  assert.equal(file.kind, 'quiz');
+  assert.deepEqual(file.questions[0], { question: '血糖値を上げるホルモンは？', answer: 'アドレナリン', explanation: '副腎髄質から分泌' });
+  assert.deepEqual(Object.keys(file.questions[1]), ['question', 'answer'], 'empty explanations are left out');
+  assert.deepEqual(parseImport(JSON.parse(JSON.stringify(file))), [quiz]);
   assert.equal('kind' in portable({ title: 'W', words: [] }), false);
-  assert.equal(validateSet(portable(set)).kind, 'quiz');
+  assert.ok(Array.isArray(portable({ title: 'W', words: [] }).words));
+});
+
+test('import accepts questions without kind, older quiz files, and rejects bad items', () => {
+  assert.equal(parseImport({ title: 'Q', questions: [{ question: 'a?', answer: 'b' }] })[0].kind, 'quiz');
+  assert.deepEqual(parseImport({ title: 'Old', kind: 'quiz', words: [{ english: 'a?', meaning: 'b' }] })[0].words, [{ english: 'a?', meaning: 'b', explanation: '' }]);
+  assert.throws(() => parseImport({ title: 'Q', kind: 'words', questions: [{ question: 'a?', answer: 'b' }] }), /invalidKind/);
+  assert.throws(() => parseImport({ title: 'Q', questions: [{ question: 'a?' }] }), /invalidWords/);
+});
+
+test('bulk lines accept pipes, full-width pipes, and tab-separated rows', () => {
+  const { words, invalid } = parseQuizLines('問1 | 答1 | 解説\n\n問2\t答2\n答えなし\n問3 ｜ 答3');
+  assert.deepEqual(words, [
+    { english: '問1', meaning: '答1', explanation: '解説' },
+    { english: '問2', meaning: '答2', explanation: '' },
+    { english: '問3', meaning: '答3', explanation: '' }
+  ]);
+  assert.deepEqual(invalid, [4]);
 });
 
 test('multiple choice asks question -> answer with four options', () => {

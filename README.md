@@ -66,7 +66,28 @@ Each set has a **type**: Words (default) or Quiz. Choose it in **Edit** above th
 - Flashcards can show the question or the answer first.
 - Before a quiz you can choose a time limit: Default (15 s multiple choice, 20 s typing), 30 s, 60 s, or None. Retrying mistakes keeps the same limit.
 
-Existing word sets are unchanged. In exported JSON a quiz set adds `"kind": "quiz"`; files without `kind` are word sets. The D1 `sets` table gets a `kind` column automatically on the first request (default `words`), so no manual migration is needed.
+### JSON formats
+
+Quiz sets export with readable keys, and empty explanations are left out:
+
+```json
+{
+  "format": "wordnest-set",
+  "version": 1,
+  "kind": "quiz",
+  "title": "Physiology",
+  "questions": [
+    { "question": "Which hormone raises blood sugar?", "answer": "Adrenaline", "explanation": "Released by the adrenal medulla" },
+    { "question": "Which hormone lowers blood sugar?", "answer": "Insulin" }
+  ]
+}
+```
+
+Word sets keep the original `words` format with `english`, `meaning`, optional `explanation`, and optional IPA fields. Import accepts both. `questions` without `kind` is read as a quiz, and the earlier quiz layout (`"kind": "quiz"` with `words`) still imports.
+
+In **Edit**, **Add many at once** takes one question per line (`question | answer | explanation`, explanation optional) or rows pasted from a spreadsheet.
+
+Existing word sets are unchanged. Files without `kind` or `questions` are word sets. The D1 `sets` table gets a `kind` column automatically on the first request (default `words`), so no manual migration is needed.
 
 ## Accounts and data
 

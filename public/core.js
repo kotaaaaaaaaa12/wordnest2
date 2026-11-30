@@ -128,11 +128,31 @@ export function createFlashcards(set, mode, order = 'original') {
   return words.map(word => ({ ...word, front: mode === 'en-ja' ? word.english : word.meaning, back: mode === 'en-ja' ? word.meaning : word.english }));
 }
 export const isCorrect = (question, answer, mode) => mode === 'en-ja' ? normalize(answer) === normalize(question.answer) : question.accepted.some(w => normalize(w) === normalize(answer));
-export const portable = set => ({ format: 'wordnest-set', version: 1, title: set.title, words: set.words,...(set.published===false?{published:false}:{}),...(set.kind==='quiz'?{kind:'quiz'}:{}) });
+export const portable = set => set.kind === 'quiz'
+  ? { format: 'wordnest-set', version: 1, kind: 'quiz', title: set.title,...(set.published===false?{published:false}:{}), questions: set.words.map(word => ({ question: word.english, answer: word.meaning,...(word.explanation?{explanation:word.explanation}:{}) })) }
+  : { format: 'wordnest-set', version: 1, title: set.title, words: set.words,...(set.published===false?{published:false}:{}) };
+// Quiz files use readable question/answer keys. They map onto the stored english/meaning fields.
+export function fromPortable(input) {
+  if (!input || typeof input !== 'object' || !Array.isArray(input.questions)) return input;
+  const { questions, ...rest } = input;
+  if (rest.kind !== undefined && rest.kind !== 'quiz') throw new Error('invalidKind');
+  return { ...rest, kind: rest.kind ?? 'quiz', words: questions.map(item => item && typeof item === 'object' ? { english: item.question, meaning: item.answer, explanation: item.explanation } : item) };
+}
+// One question per line: "question | answer | explanation" (| or ｜), or tab-separated rows pasted from a spreadsheet.
+export function parseQuizLines(text) {
+  const words = [], invalid = [];
+  String(text).split(/\r?\n/).forEach((raw, index) => {
+    if (!raw.trim()) return;
+    const parts = (raw.includes('\t') ? raw.split('\t') : raw.split(/[|｜]/)).map(part => part.trim());
+    if (parts.length < 2 || !parts[0] || !parts[1]) { invalid.push(index + 1); return; }
+    words.push({ english: parts[0], meaning: parts[1], explanation: parts.slice(2).join(' ').trim() });
+  });
+  return { words, invalid };
+}
 export function parseImport(value) {
   const items = Array.isArray(value) ? value : Array.isArray(value?.sets) ? value.sets : [value];
   if (!items.length || items.length > 100) throw new Error('invalidImport');
-  return items.map(validateSet);
+  return items.map(item => validateSet(fromPortable(item)));
 }
 
 // Snapshot quiz content to reject a clear if the set changes during a round.

@@ -1,6 +1,27 @@
 // Release notes are listed newest first. Reconstructed entries use editorial version numbers, not verified release tags.
 export const releaseHistory = [
   {
+    "version": "2.9.0",
+    "en": {
+      "title": "Easier quiz sets",
+      "changes": [
+        "Quiz sets now export and import with readable keys: kind, title, and questions with question, answer, and explanation. Empty explanations are left out. Older quiz files and word sets still import.",
+        "Added “Add many at once”: paste one question per line (question | answer | explanation) or rows copied from a spreadsheet.",
+        "Questions are edited in a multi-line box, and long questions wrap at a readable size in quizzes and flashcards.",
+        "The import preview shows questions and answers for quiz sets instead of words."
+      ]
+    },
+    "ja": {
+      "title": "クイズセットを使いやすく",
+      "changes": [
+        "クイズセットのJSONを読みやすい形にしました。kind・title・questions（question・answer・explanation）で保存し、空の解説は出力しません。以前のクイズ用ファイルや単語セットもそのまま読み込めます。",
+        "「まとめて追加」を追加しました。1行に1問（問題 | 答え | 解説）で入力するか、スプレッドシートからコピーした表を貼れます。",
+        "問題を複数行の欄で編集できるようにし、長い問題もクイズや単語カードで読みやすい大きさで折り返して表示します。",
+        "インポートのプレビューで、クイズセットは単語ではなく問題と答えを表示します。"
+      ]
+    }
+  },
+  {
     "version": "2.8.0",
     "en": {
       "title": "Quiz sets",

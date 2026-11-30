@@ -181,3 +181,9 @@ select:focus,select:focus-visible,select:active{border-color:var(--line);outline
 .set-kind strong{display:block;font-size:12px;font-weight:600}.set-kind small{display:block;margin-top:2px;color:var(--muted);font-size:11px}
 .time-limit{border-bottom:0;margin-bottom:6px;padding:12px 0 0}.time-limit>span{font-size:12px;font-weight:600}
 .set-kind .segmented,.time-limit .segmented{display:flex;gap:5px;padding:5px;background:var(--progress);border-radius:12px;flex-wrap:wrap}
+
+.question-word.quiz-text,.flashcard-text.quiz-text{display:block;font-size:clamp(20px,5.2vw,30px);font-weight:600;letter-spacing:0;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.add-row{display:flex;flex-wrap:wrap;gap:10px}
+.bulk-text{width:100%;margin:12px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-size:14px;line-height:1.6;resize:vertical}
+#bulk-status{min-height:1.4em;margin:4px 0 0;font-size:12px}
+textarea[data-field="english"]{resize:vertical;min-height:62px;line-height:1.5}
