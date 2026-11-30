@@ -206,7 +206,7 @@ textarea[data-field="english"]{resize:vertical;min-height:62px;line-height:1.5}
   .nav-collapsed .nav,.nav-collapsed .sidebar-bottom{width:100%}
   .nav-collapsed .nav a{justify-content:center;padding:13px 0}
   .nav-collapsed .nav-label{display:none}
-  .nav-collapsed .settings-trigger{justify-content:center;padding:12px 0;font-size:0}
+  .nav-collapsed .settings-trigger{justify-content:center;gap:0;padding:12px 0;font-size:0}
   .nav-collapsed .nav-toggle .i-collapse{transform:rotate(180deg)}
 }
 @media(min-width:761px) and (max-width:1150px){
@@ -218,7 +218,7 @@ textarea[data-field="english"]{resize:vertical;min-height:62px;line-height:1.5}
   .nav,.sidebar-bottom{width:100%}
   .nav a{justify-content:center;padding:13px 0}
   .nav-label{display:none}
-  .settings-trigger{justify-content:center;padding:12px 0;font-size:0}
+  .settings-trigger{justify-content:center;gap:0;padding:12px 0;font-size:0}
   .nav-toggle .i-collapse{display:none}
   .nav-toggle .i-menu{display:inline-flex}
   .app-shell.nav-open .sidebar{position:fixed;left:0;top:0;z-index:60;width:244px;align-items:stretch;padding:30px 18px;background:var(--paper);box-shadow:0 0 44px rgba(0,0,0,.28)}
@@ -228,12 +228,13 @@ textarea[data-field="english"]{resize:vertical;min-height:62px;line-height:1.5}
   .nav-open .brand{font-size:23px;gap:10px}
   .nav-open .nav a{justify-content:flex-start;padding:13px 15px}
   .nav-open .nav-label{display:inline}
-  .nav-open .settings-trigger{justify-content:flex-start;padding:12px 14px;font-size:13px}
+  .nav-open .settings-trigger{justify-content:flex-start;gap:11px;padding:12px 14px;font-size:13px}
   .nav-open .nav-backdrop{display:block;position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.35)}
 }
 @media(max-width:760px){
   .sidebar-head{grid-column:1;grid-row:1;justify-content:flex-start;min-width:0}
-  .nav-toggle{order:-1;position:static;width:36px;height:36px;border-radius:11px;box-shadow:none;background:transparent}
+  .nav-toggle{order:-1;position:relative;right:auto;top:auto;width:36px;height:36px;border-radius:11px;box-shadow:none;background:transparent}
+  .nav-toggle::after{inset:-4px}
   .nav-toggle .i-collapse{display:none}
   .nav-toggle .i-menu{display:inline-flex}
   .is-practicing .nav-toggle{display:none}

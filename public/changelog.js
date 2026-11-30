@@ -1,6 +1,23 @@
 // Release notes are listed newest first. Reconstructed entries use editorial version numbers, not verified release tags.
 export const releaseHistory = [
   {
+    "version": "2.10.1",
+    "en": {
+      "title": "Menu fixes",
+      "changes": [
+        "Fixed the phone menu: the buttons inside the opened menu now respond to taps.",
+        "Fixed the icon of the companion app link shifting left when the menu is collapsed to icons on tablets and wide screens."
+      ]
+    },
+    "ja": {
+      "title": "メニューの修正",
+      "changes": [
+        "スマホで開いたメニューの中のボタンが反応しない問題を修正しました。",
+        "タブレットや広い画面でメニューをアイコン表示にしたとき、別アプリへのリンクのアイコンが左にずれる問題を修正しました。"
+      ]
+    }
+  },
+  {
     "version": "2.10.0",
     "en": {
       "title": "Collapsible menu",
